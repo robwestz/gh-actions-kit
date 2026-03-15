@@ -1,0 +1,11 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+jobs:
+  build:
+    uses: robwestz/gh-actions-kit/.github/workflows/reusable-electron-build.yml@main
+    with:
+      node-version: '20'
+      platforms: 'win'

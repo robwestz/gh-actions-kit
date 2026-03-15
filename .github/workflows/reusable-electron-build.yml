@@ -1,0 +1,54 @@
+name: Electron Build (Reusable)
+
+on:
+  workflow_call:
+    inputs:
+      node-version:
+        type: string
+        default: '20'
+      pre-build-command:
+        type: string
+        default: ''
+        description: 'Command to run before electron-builder (e.g. npm run build:cm)'
+      platforms:
+        type: string
+        default: 'win'
+        description: 'Comma-separated: win, mac, linux'
+    secrets:
+      GH_TOKEN:
+        required: false
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            platform: win
+          - os: macos-latest
+            platform: mac
+          - os: ubuntu-latest
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    if: contains(inputs.platforms, matrix.platform)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: 'npm'
+      - run: npm ci
+      - if: inputs.pre-build-command != ''
+        run: ${{ inputs.pre-build-command }}
+      - run: npx electron-builder --${{ matrix.platform }}
+        env:
+          GH_TOKEN: ${{ secrets.GH_TOKEN || secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ matrix.platform }}
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.AppImage
+            release/*.deb
+          retention-days: 30
